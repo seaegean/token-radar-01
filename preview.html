@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols, ranked by implied launch value</title>
+<style>
+/* Token Launch Radar — dark ink, amber signal, one type scale. */
+:root {
+  --ink: #0e1320;
+  --panel: #161d2e;
+  --panel-2: #1c2538;
+  --line: #2a3550;
+  --text: #e8ecf4;
+  --muted: #9aa7c2;
+  --amber: #f2b234;
+  --amber-ink: #241a02;
+  --green: #4cc38a;
+  --red: #e26d6d;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 28px 32px 18px;
+  border-bottom: 3px solid var(--amber);
+}
+h1 { margin: 0; font-size: 30px; letter-spacing: -0.5px; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.meta { color: var(--muted); font-size: 13px; text-align: right; line-height: 1.6; }
+.meta b { color: var(--amber); font-size: 15px; }
+.controls {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 32px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.controls label { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.controls input[type="search"], .controls select {
+  background: var(--ink);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: inherit;
+}
+.controls input[type="search"] { width: 220px; }
+.check input { accent-color: var(--amber); }
+main { padding: 18px 32px 32px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+thead th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+tbody tr { cursor: pointer; }
+tbody tr:hover, tbody tr.active { background: var(--panel-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.rank { color: var(--amber); font-weight: 700; }
+.name { font-weight: 650; }
+.slug { color: var(--muted); font-size: 12px; }
+.up { color: var(--green); }
+.down { color: var(--red); }
+.tag {
+  display: inline-block;
+  background: var(--amber);
+  color: var(--amber-ink);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.count { color: var(--muted); font-size: 13px; }
+.detail {
+  margin: 22px 0;
+  padding: 20px 22px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--amber);
+  border-radius: var(--radius);
+}
+.detail h2 { margin: 0 0 4px; font-size: 22px; }
+.detail .facts {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.detail .facts b { display: block; color: var(--text); font-size: 17px; }
+.detail ol { margin: 10px 0 4px; padding-left: 22px; }
+.detail li { margin: 8px 0; }
+.detail li b { color: var(--amber); }
+.method {
+  margin-top: 28px;
+  padding: 18px 22px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 14px;
+}
+.method h2 { color: var(--text); font-size: 17px; margin: 0 0 8px; }
+.method li { margin: 5px 0; }
+.method strong { color: var(--text); }
+footer {
+  padding: 16px 32px 28px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Launch Radar</h1>
+    <p class="sub">Which pre-token protocol is worth farming next — and what to do about it.</p>
+  </div>
+  <div class="meta" id="meta">Loading the snapshot…</div>
+</header>
+
+<section class="controls" aria-label="Filter and sort">
+  <label>Search <input id="q" type="search" placeholder="protocol name or slug" autocomplete="off"></label>
+  <label>Category <select id="category"><option value="">All categories</option></select></label>
+  <label class="check"><input id="watchlist" type="checkbox"> Watchlist only</label>
+  <label>Sort
+    <select id="sort">
+      <option value="rank">Implied value</option>
+      <option value="tvl">TVL</option>
+      <option value="change">7-day change</option>
+      <option value="age">Longest running</option>
+    </select>
+  </label>
+</section>
+
+<main>
+  <table id="board" aria-label="Ranked board">
+    <thead>
+      <tr>
+        <th class="num">#</th><th>Protocol</th><th>Category</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+        <th class="num">Implied value</th><th>List</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="count" id="count"></p>
+
+  <section id="detail" class="detail" hidden aria-label="Protocol detail"></section>
+
+  <section class="method" aria-label="How the radar scores">
+    <h2>How the radar scores</h2>
+    <p>Every protocol on this board records no token in the snapshot, and every
+    one passes the watchlist's own launchable test: wrapped, staked and bridged
+    products are left out — a wrapped product of a token that already trades is
+    not a launch — and so are versioned copies and exchange venues. That leaves
+    198 ranked rows from the 342 that record no token. The implied
+    value is the entry's own claim, worked out from the snapshot's own figures —
+    never from a hard-coded list of names:</p>
+    <ul>
+      <li><strong>Size:</strong> the protocol's TVL times the going multiple for its
+      category — the median market-cap-to-TVL ratio of the token-bearing protocols
+      in that category, read off this same snapshot.</li>
+      <li><strong>Momentum:</strong> its seven-day TVL change, clamped, so a hot
+      protocol is worth more than a cold one of the same size.</li>
+      <li><strong>Staying power:</strong> how long it has run with no token, and how
+      many chains it runs on — a protocol that held users for years without a
+      token has more launch value banked than a new one.</li>
+    </ul>
+    <p>“Records no token” means the snapshot's record carries no token for it —
+    not that it has none. The 416 protocols whose token already trades are not
+    on the board; they are the comparables the multiples come from. Implied
+    values are not a prediction that a token is issued, or when — and not
+    financial advice.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Token Launch Radar · built for the make.fun token-radar-01 bounty ·
+  Snapshot: DefiLlama protocols, 14 November 2026 · 758 protocols read, 342
+  record no token, 40 on the watchlist, 198 ranked.</p>
+</footer>
+
+<script>
+// RadarSteps: the farm-plan generator for the token launch radar.
+//
+// One pure function of a protocol's own snapshot record. Both the entry program
+// (which writes board.json) and the dashboard page (which renders the detail
+// view) run this same file, so the steps a reader sees are the steps the board
+// carries. No network, no dates, no hard-coded list of protocol names: every
+// word comes from the protocol's category, its chains and its TVL.
+//
+// A step is a concrete action with what it costs and how long it takes. Nothing
+// here promises a token: a protocol that records no token may still have one its
+// record does not carry, and a farm plan positions a reader if one comes.
+
+(function (root) {
+  'use strict';
+
+  // What one action costs on a chain, as the dashboard states it. Only the
+  // busiest chains get their own line; anything else uses the default.
+  var CHAIN_COST = {
+    Ethereum: { action: '$5–$20', bridge: '$10–$40', gas: 'ETH' },
+    Solana: { action: 'under $0.10', gas: 'SOL', bridge: '$1–$5' },
+    Binance: { action: 'under $0.50', gas: 'BNB', bridge: '$1–$5' },
+    Base: { action: 'under $0.50', gas: 'ETH', bridge: '$1–$5' },
+    Arbitrum: { action: 'under $0.50', gas: 'ETH', bridge: '$1–$5' },
+    Optimism: { action: 'under $0.50', gas: 'ETH', bridge: '$1–$5' },
+    Polygon: { action: 'under $0.50', gas: 'POL', bridge: '$1–$5' },
+    Avalanche: { action: 'under $1', gas: 'AVAX', bridge: '$1–$5' },
+    Sui: { action: 'under $0.50', gas: 'SUI', bridge: '$1–$5' },
+    Tron: { action: 'under $1', gas: 'TRX', bridge: '$1–$5' }
+  };
+  var DEFAULT_COST = { action: 'under $2', gas: "the chain's native gas token", bridge: '$1–$10' };
+
+  function costOf(chain) {
+    return CHAIN_COST[chain] || DEFAULT_COST;
+  }
+
+  // How much to put to work, by the protocol's size. A small protocol needs a
+  // small position to register; a large one needs a real one to stand out.
+  function amountFor(tvlUsd) {
+    if (tvlUsd >= 1000000000) return '$500–$2,000';
+    if (tvlUsd >= 100000000) return '$100–$500';
+    return '$25–$100';
+  }
+
+  // The core interaction, by what the protocol does. Each one names the action,
+  // not a slogan, and stays honest where farming is thin: a centralised
+  // exchange rarely airdrops to on-chain users, and a bridge's points come from
+  // volume across its routes, not from one crossing.
+  function coreFor(category, name, chain) {
+    switch (category) {
+      case 'Dexs':
+        return 'Swap through ' + name + ' and add liquidity to its largest pool on ' + chain;
+      case 'Lending':
+      case 'Collateral Markets':
+      case 'Uncollateralized Lending':
+        return 'Supply collateral on ' + name + ' and borrow a small amount against it on ' + chain;
+      case 'Yield':
+      case 'Yield Aggregator':
+      case 'Farm':
+      case 'Leveraged Farming':
+        return 'Deposit into a ' + name + ' vault or strategy on ' + chain + ' and leave it earning';
+      case 'Bridge':
+      case 'Cross Chain Bridge':
+      case 'Canonical Bridge':
+        return 'Bridge assets through ' + name + ' between its supported chains, in two or three crossings';
+      case 'RWA':
+        return 'Finish any onboarding ' + name + ' requires, then hold or deposit into its tokenised offering on ' + chain;
+      case 'Derivatives':
+      case 'Options Vault':
+      case 'Interest Rate Derivatives':
+      case 'Basis Trading':
+        return 'Open a small, low-leverage position on ' + name + ' on ' + chain + ' and manage it for a week';
+      case 'CDP':
+      case 'CDP Manager':
+      case 'Dual-Token Stablecoin':
+      case 'Stablecoin Wrapper':
+        return 'Lock collateral on ' + name + ' and mint its stablecoin against it on ' + chain;
+      case 'Liquid Staking':
+      case 'Staking Pool':
+        return 'Stake through ' + name + ' on ' + chain + ' and put the receipt token to work in DeFi';
+      case 'Liquid Restaking':
+      case 'Restaking':
+      case 'Restaked BTC':
+        return 'Restake through ' + name + ' on ' + chain + ' and hold the restaked position';
+      case 'CEX':
+      case 'CeDeFi':
+        return 'Use ' + name + "'s on-chain products if it offers any, and keep activity on its own venue";
+      case 'Risk Curators':
+        return 'Deposit into a curated vault on ' + name + ' on ' + chain;
+      case 'Onchain Capital Allocator':
+        return 'Deposit into an allocation vault on ' + name + ' on ' + chain;
+      case 'Payments':
+      case 'Crypto Card Issuer':
+        return 'Pay through ' + name + ' on ' + chain + ' a few times, in real amounts';
+      case 'Prediction Market':
+        return 'Take a few small positions on ' + name + ' on ' + chain + ', across different markets';
+      case 'Insurance':
+        return 'Buy cover from ' + name + ' on ' + chain + ' for a position you already hold';
+      case 'Indexes':
+        return 'Buy the ' + name + ' index on ' + chain + ' and hold it';
+      case 'Liquidity Manager':
+        return 'Open a managed liquidity position on ' + name + ' on ' + chain;
+      case 'Governance Incentives':
+        return 'Vote or delegate through ' + name + ' on ' + chain + ' and keep the position staked';
+      case 'Privacy':
+        return 'Use ' + name + "'s private transfer on " + chain + ' for a real payment';
+      case 'OTC Marketplace':
+        return 'Settle a small trade through ' + name + ' on ' + chain;
+      default:
+        return 'Use ' + name + "'s main product on " + chain + ' with a real position';
+    }
+  }
+
+  // The plan itself: four steps, each naming a cost and a time.
+  function buildSteps(row) {
+    var name = row.name;
+    var chain = (row.chains && row.chains[0]) || 'Ethereum';
+    var cost = costOf(chain);
+    var amount = amountFor(row.tvl_usd);
+    var core = coreFor(row.category, name, chain);
+    var otherChain = row.chains && row.chains.length > 1 ? row.chains[1] : chain;
+    return [
+      'Move about ' + amount + ' to ' + chain + ' first: bridge or buy in (about ' + cost.bridge + ' in fees, 5–15 minutes), and keep a little ' + cost.gas + ' aside for gas — each action below costs about ' + cost.action + ' on ' + chain + '.',
+      core + ' with ' + amount + ' (about 10 minutes, gas about ' + cost.action + '). Leave the position open: steady use over weeks counts more than a single-day burst.',
+      'Come back weekly for 4–8 weeks: repeat the core step and try a second feature — another pool, market or chain such as ' + otherChain + ' — so the address shows varied, sustained use, not one transaction.',
+      'Watch ' + name + "'s official announcements for a points program or token claim, and keep the position until a claim opens: withdrawing early can void weeks of activity. A token is not promised; this positions you if one comes."
+    ];
+  }
+
+  root.RadarSteps = { buildSteps: buildSteps, amountFor: amountFor, costOf: costOf };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+window.RADAR = {"meta":{"as_of":"2026-11-14","floor_usd":50000000,"total_protocols":758,"pre_token":342,"token_bearing":416,"watchlist_count":40,"board_rows":198,"excluded":144,"global_multiple":0.2138,"multiples":{"Lending":0.1324,"Cross Chain Bridge":1.2205,"Liquidity Manager":0.2138,"Liquid Staking":0.0406,"Collateral Management":0.2138,"Risk Curators":0.2138,"Dexs":0.3424,"Chain":0.2138,"Yield":0.1914,"Canonical Bridge":0.7464,"Restaking":0.2138,"CEX":0.0748,"Yield Aggregator":0.151,"Basis Trading":0.6544,"NFT Marketplace":0.2138,"RWA":0.2748,"Bridge":0.5567,"Decentralized AI":0.2138,"Onchain Capital Allocator":0.2138,"Indexes":0.1477,"Token Locker":0.2138,"CDP":0.1687,"Dual-Token Stablecoin":0.2138,"Derivatives":0.2138,"Options":0.2138,"Liquid Restaking":0.2138,"AI Agents":0.2138,"Staking Pool":0.2138,"Launchpad":0.2138,"Privacy":0.9691,"Prediction Market":0.2138,"Payments":0.2138,"DOR":0.2138,"Leveraged Farming":0.2138}},"rows":[["steakhouse-financial","Steakhouse Financial",1,830287586,2753981495,"Risk Curators",["Base","Ethereum","Robinhood Chain","Arbitrum","Solana","Monad","Arc","Katana","Polygon","Unichain","Corn"],-2.1935,543,1,0.2138,0.9868,1.0992,1.3],["sentora-curator","Sentora Curator",2,815809557,2757585593,"Risk Curators",["Ethereum","Ink","Solana","Tempo"],2.3672,407,0,0.2138,1.0142,1.1369,1.2],["gauntlet","Gauntlet",3,498319153,1577685462,"Risk Curators",["Base","Binance","Ethereum","Arbitrum","Stable","Morph","Solana","Hyperliquid L1","Polygon","Optimism","Unichain","Katana","Arc","Tempo"],5.645,543,1,0.2138,1.0339,1.0992,1.3],["veda","Veda",4,443668957,1563415482,"Onchain Capital Allocator",["Ink","Ethereum","Optimism","Monad","Plasma","Hyperliquid L1","Arbitrum","Base","Berachain","Sonic","Binance","BOB","Scroll"],-8.2898,632,1,0.2138,0.9503,1.0744,1.3],["usdd","USDD",5,217548556,1055793606,"CDP",["Tron","Ethereum","Binance"],-2.8062,611,1,0.1687,0.9832,1.0803,1.15],["bitfi-basis","BitFi Basis",6,184085597,214934379,"Basis Trading",["Binance","Ethereum","Base","Pharos","Hemi","Bitlayer","CORE"],-10.2604,638,0,0.6544,0.9384,1.0728,1.3],["bittensor-dtao","Bittensor dTAO",7,160331809,376026255,"Dexs",["Bittensor"],-6.5592,56,1,0.3424,0.9606,1.2344,1.05],["upshift","Upshift",8,153321622,499083733,"Onchain Capital Allocator",["Ethereum","Stellar","Flare","Monad","Hyperliquid L1","Avalanche","Solana","Fluent","Base","Citrea","Sui","Plasma","Binance","Mezo","Ink"],8.3117,710,1,0.2138,1.0499,1.0528,1.3],["nonce-capital","Nonce Capital",9,140794885,513783671,"Risk Curators",["Ethereum","Optimism"],-9.7377,45,1,0.2138,0.9416,1.2375,1.1],["circle-gateway","Circle Gateway",10,100660637,65310531,"Cross Chain Bridge",["Ethereum","Arc"],-8.7872,137,0,1.2205,0.9473,1.2119,1.1],["onre","OnRe",11,99382030,308882355,"RWA",["Solana"],0.1082,488,1,0.2748,1.0006,1.1144,1.05],["rockawayx","RockawayX",12,94891719,292506628,"Risk Curators",["Ethereum","Solana","Pharos","Monad","Sei","Base","Binance","Citrea","Etherlink","Plume Mainnet"],-2.5459,233,1,0.2138,0.9847,1.1853,1.3],["opentrade","OpenTrade",13,79591897,241501527,"RWA",["Avalanche","Ethereum","Plume Mainnet"],-1.642,708,1,0.2748,0.9901,1.0533,1.15],["plume-vaults","Plume Vaults",14,74306125,211537977,"RWA",["Ethereum","Plume Mainnet","Solana","Binance","Avalanche"],-3.081,749,1,0.2748,0.9815,1.0419,1.25],["defi-saver-asset-management","Defi Saver Asset Management",15,71875206,276366296,"CDP Manager",["Ethereum","Arbitrum","Optimism","Base"],-19.5797,null,0,0.2138,0.8825,1.1486,1.2],["r25","R25",16,71703539,198206607,"RWA",["Pharos","Sui"],0.2987,199,1,0.2748,1.0018,1.1947,1.1],["polymarket-international","Polymarket International",17,71414797,320193439,"Prediction Market",["Polygon"],-1.0817,1845,0,0.2138,0.9935,1,1.05],["mellow-core","Mellow Core",18,68966311,232572763,"Onchain Capital Allocator",["Ethereum","Robinhood Chain","RSK","Mezo","Monad"],-8.5335,290,0,0.2138,0.9488,1.1694,1.25],["tori-finance","Tori Finance",19,66152338,77392441,"Basis Trading",["Ethereum"],4.6366,143,1,0.6544,1.0278,1.2103,1.05],["hyperithm","Hyperithm",20,65934689,221638535,"Risk Curators",["Monad","Ethereum","Arbitrum","Plasma","Solana","Hyperliquid L1","Katana","Stable","XRPL EVM","Binance"],-4.375,543,1,0.2138,0.9738,1.0992,1.3],["k3-capital","K3 Capital",21,60067693,207711162,"Risk Curators",["Monad","Ethereum","Optimism","Hyperliquid L1","Plasma","Arbitrum","Binance","Unichain","Avalanche"],-8.9024,543,1,0.2138,0.9466,1.0992,1.3],["axis","Axis",22,59924848,70145354,"Basis Trading",["Ethereum"],2.3316,86,1,0.6544,1.014,1.2261,1.05],["cian-yield-layer","CIAN Yield Layer",23,59279312,280281384,"Yield Aggregator",["Ethereum","Mantle","Arbitrum","Optimism","Base","Binance","Scroll"],4.6717,726,0,0.151,1.028,1.0483,1.3],["symbiotic","Symbiotic",24,53094617,253923299,"Collateral Markets",["Ethereum"],-12.0318,886,1,0.2138,0.9278,1.0039,1.05],["lightning-network","Lightning Network",25,52757707,217862346,"Payments",["Bitcoin"],-10.1445,null,1,0.2138,0.9391,1.1486,1.05],["theo-network-thusd","Theo Network thUSD",26,49261544,138588449,"RWA",["Ethereum"],0.0059,65,0,0.2748,1,1.2319,1.05],["clearstar","Clearstar",27,46429808,161773491,"Risk Curators",["Flare","Base","Ethereum","Monad","Hyperliquid L1","Starknet","Katana","Arbitrum","Hemi","Unichain","Polygon"],-10.0936,543,1,0.2138,0.9394,1.0992,1.3],["saturn","Saturn",28,44916329,154313682,"Stablecoin Wrapper",["Ethereum","Monad","Binance"],-0.7486,219,1,0.2138,0.9955,1.1892,1.15],["lagoon","Lagoon",29,43604069,151263522,"Onchain Capital Allocator",["Ethereum","Arbitrum","Base","Binance","Avalanche","Plasma","Hyperliquid L1","TAC","Hemi","Linea","Rayls","Monad","Robinhood Chain","Optimism","Katana","Sonic","Mantle","Arc","Berachain","Flare","Polygon","Unichain","World Chain"],-3.2955,691,1,0.2138,0.9802,1.0581,1.3],["hive-protocol","Hive Protocol",30,41898170,198776765,"Chain",["BSquared"],-10.181,925,1,0.2138,0.9389,1,1.05],["galaxy-curation","Galaxy Curation",31,40968163,129994276,"Risk Curators",["Arc","Ethereum","Base"],11.2334,177,1,0.2138,1.0674,1.2008,1.15],["b14g","b14g",32,37474267,173941404,"Restaking",["Bitcoin","CORE","Babylon Genesis"],-28.5327,694,1,0.2138,0.8288,1.0572,1.15],["valos","Valos",33,37416767,106328133,"RWA",["Monad"],0.1453,113,1,0.2748,1.0009,1.2186,1.05],["ember","Ember",34,35112026,90012351,"RWA",["Ethereum","Sui","Base","Pharos","Monad","Arbitrum"],-5.9593,423,1,0.2748,0.9642,1.1325,1.3],["figure-markets-exchange","Figure Markets Exchange",35,33407010,131265792,"OTC Marketplace",["Provenance"],2.284,474,0,0.2138,1.0137,1.1183,1.05],["figure-markets-prime","Figure Markets Prime",36,32821709,190506995,"Lending",["Provenance"],18.0338,474,0,0.1324,1.1082,1.1183,1.05],["lofty","Lofty",37,29184010,101135900,"RWA",["Algorand"],0.025,1563,1,0.2748,1.0002,1,1.05],["armitage-by-wintermute","Armitage by Wintermute",38,28855382,103480212,"Risk Curators",["Ethereum"],5.7711,178,1,0.2138,1.0346,1.2006,1.05],["aegis-yusd","Aegis YUSD",39,27002830,34465848,"Basis Trading",["Ethereum","Binance"],0.0465,583,0,0.6544,1.0003,1.0881,1.1],["drakewell","Drakewell",40,26817589,28230939,"Basis Trading",["Arbitrum","Ethereum","Aleo"],3.2554,43,0,0.6544,1.0195,1.2381,1.15],["extended-perps","Extended Perps",41,24847748,96412875,"Derivatives",["Arc","Ethereum","Starknet"],-4.8674,613,0,0.2138,0.9708,1.0797,1.15],["keyrock","Keyrock",42,23938826,83070632,"Risk Curators",["Arc","Ethereum"],-0.5971,73,1,0.2138,0.9964,1.2297,1.1],["stellar-defi-hub","Stellar DeFi Hub",43,22942262,83161634,"Farm",["Stellar"],0.6038,92,0,0.2138,1.0036,1.2244,1.05],["shift-defi","Shift DeFi",44,22493762,47599147,"Yield",["Ethereum"],4448.4747,45,0,0.1914,1.9,1.2375,1.05],["gami-labs","Gami Labs",45,22245677,63109489,"Risk Curators",["Stellar","Ethereum","Base","Flare","Avalanche","Robinhood Chain","Hemi"],9.0271,169,1,0.2138,1.0542,1.2031,1.3],["liminal-basis","Liminal Basis",46,22226098,25662087,"Basis Trading",["Hyperliquid L1"],21.2736,476,0,0.6544,1.1276,1.1178,1.05],["curvance","Curvance",47,21927910,136345059,"Lending",["Monad"],0.6775,352,1,0.1324,1.0041,1.1522,1.05],["doppler-finance","Doppler Finance",48,21497214,93316487,"CeDeFi",["Ripple","Ethereum"],-14.4873,638,1,0.2138,0.9131,1.0728,1.1],["avant-avusd","Avant avUSD",49,21407972,94636180,"Onchain Capital Allocator",["Avalanche"],-13.9521,541,0,0.2138,0.9163,1.0997,1.05],["noble","Noble",50,20740252,83040073,"Chain",["Noble"],-5.2314,null,1,0.2138,0.9686,1.1486,1.05],["nado-spot","Nado Spot",51,20592678,51104757,"Dexs",["Ink"],-4.8346,345,0,0.3424,0.971,1.1542,1.05],["manta-cedefi","Manta CeDeFi",52,18154190,26526263,"Basis Trading",["Manta"],-0.6679,905,0,0.6544,0.996,1,1.05],["ipor-fusion","IPOR Fusion",53,17947944,68250116,"Onchain Capital Allocator",["Base","Ethereum","Arbitrum","Katana","Unichain","Avalanche","Plasma","Hyperliquid L1","Monad","Ink","Robinhood Chain","Flare"],-13.5702,792,0,0.2138,0.9186,1.03,1.3],["tydro","Tydro",54,17131599,111314194,"Lending",["Ink"],-4.8885,394,1,0.1324,0.9707,1.1406,1.05],["azverse-perps","AZverse Perps",55,16971444,51982966,"Derivatives",["Arbitrum","Binance","Ethereum","Bitcoin","Berachain"],0.1443,106,0,0.2138,1.0009,1.2206,1.25],["infinifi","infiniFi",56,16807759,70716524,"Yield",["Ethereum","Monad","Base"],-3.2771,535,1,0.1914,0.9803,1.1014,1.15],["solv-strategies","Solv Strategies",57,16067390,56603770,"Onchain Capital Allocator",["Binance","Avalanche","Ethereum","Berachain","BOB"],-5.0448,557,0,0.2138,0.9697,1.0953,1.25],["arcus-perps","Arcus Perps",58,15830147,60151458,"Derivatives",["Robinhood Chain"],-5.8219,127,0,0.2138,0.9651,1.2147,1.05],["tulipa-capital","Tulipa Capital",59,15111672,52404471,"Risk Curators",["Ethereum","Base","Berachain","Avalanche","BOB","Binance","Monad","TAC"],-9.3511,543,1,0.2138,0.9439,1.0992,1.3],["usdcx","USDCx",60,15042259,56626077,"Stablecoin Wrapper",["Ethereum"],-3.7532,142,0,0.2138,0.9775,1.2106,1.05],["reti-pooling","Reti Pooling",61,14627692,65254391,"Staking Pool",["Algorand"],-10.6865,659,1,0.2138,0.9359,1.0669,1.05],["yuzu-money","Yuzu Money",62,13712457,57346091,"Yield",["Plasma","Monad","Ethereum"],-9.0455,365,1,0.1914,0.9457,1.1486,1.15],["project-x","Project X",63,13571014,34354598,"Dexs",["Hyperliquid L1"],-2.4436,486,0,0.3424,0.9853,1.115,1.05],["mezo-earn","Mezo Earn",64,13371839,53638061,"Governance Incentives",["Mezo"],-12.2175,186,1,0.2138,0.9267,1.1983,1.05],["arrakis-modular","Arrakis Modular",65,13196749,48488073,"Liquidity Manager",["Ethereum","Base","Arbitrum","Plasma","Robinhood Chain","Binance"],-9.91,752,0,0.2138,0.9405,1.0411,1.3],["re7-labs","Re7 Labs",66,13129511,46889655,"Risk Curators",["World Chain","Ethereum","Starknet","Avalanche","Optimism","Base","Plume Mainnet","Linea","Binance","Sonic","Unichain","TAC","BOB","Berachain","Arc","Polygon","Plasma"],-13.9104,543,0,0.2138,0.9165,1.0992,1.3],["firelight","Firelight",67,12150994,51272081,"Insurance",["Flare"],-14.4069,340,1,0.2138,0.9136,1.1556,1.05],["ultrayield-curator","UltraYield Curator",68,12022063,40359035,"Risk Curators",["Ethereum","Hyperliquid L1","Etherlink","Base","Monad","Plasma","Plume Mainnet","TAC","Linea","Arbitrum","Optimism"],-10.3636,386,0,0.2138,0.9378,1.1428,1.3],["vishwa","Vishwa",69,11310655,45307916,"Anchor BTC",["Bitcoin","Sui"],-10.645,418,0,0.2138,0.9361,1.1339,1.1],["3f","3F",70,10889884,40368186,"Leveraged Farming",["Ethereum"],-0.0399,173,0,0.2138,0.9998,1.2019,1.05],["makina","Makina",71,10430308,38711093,"Onchain Capital Allocator",["Ethereum","Base"],-0.066,374,0,0.2138,0.9996,1.1461,1.1],["loopscale-lending","Loopscale Lending",72,10083066,70960213,"Lending",["Solana"],-14.1058,480,0,0.1324,0.9154,1.1167,1.05],["exponent-yield-exchange","Exponent Yield Exchange",73,9636176,45177163,"Yield",["Solana"],-1.3185,649,0,0.1914,0.9921,1.0697,1.05],["august-digital","August Digital",74,9498395,22373995,"Risk Curators",["Monad","Ethereum"],77.9812,73,0,0.2138,1.4679,1.2297,1.1],["noon","Noon",75,9482293,38329220,"Yield",["Ethereum","Sophon","zkSync Era","TAC"],1.1384,649,0,0.1914,1.0068,1.0697,1.2],["bouncebit-prime","BounceBit Prime",76,9453599,11443356,"Basis Trading",["Binance","Ethereum"],0.0165,369,0,0.6544,1.0001,1.1475,1.1],["xrpl-dex","XRPL DEX",77,9366259,27708356,"Dexs",["Ripple"],-12.4626,842,0,0.3424,0.9252,1.0161,1.05],["bisonfi","BisonFi",78,8665882,20001683,"Dexs",["Solana"],-3.095,80,0,0.3424,0.9814,1.2278,1.05],["communityv3","CommunityV3",79,8628898,17407286,"Dexs",["Ethereum"],18.2229,26,0,0.3424,1.1093,1.2428,1.05],["y10k-capital","Y10K Capital",80,8351148,28339301,"Risk Curators",["Ethereum","Monad","Sei"],-2.411,122,0,0.2138,0.9855,1.2161,1.15],["plasma-one","Plasma One",81,8242359,31926318,"Crypto Card Issuer",["Plasma"],0.202,null,0,0.2138,1.0012,1.1486,1.05],["felix-vaults","Felix Vaults",82,8141222,31906510,"Onchain Capital Allocator",["Hyperliquid L1"],5.3279,535,0,0.2138,1.032,1.1014,1.05],["plasma-saving-vaults","Plasma Saving Vaults",83,8100042,31744697,"Onchain Capital Allocator",["Plasma"],0.2368,414,0,0.2138,1.0014,1.135,1.05],["current","Current",84,7803510,49631964,"Lending",["Sui"],-7.8161,228,0,0.1324,0.9531,1.1867,1.05],["decibel","Decibel",85,7743085,29253135,"Derivatives",["Aptos"],0.2216,261,0,0.2138,1.0013,1.1775,1.05],["nuva","NUVA",86,7704215,15864571,"Yield",["Provenance","Ethereum"],160.8009,130,0,0.1914,1.9,1.2139,1.1],["theo-network-thbill","Theo Network thBill",87,7459969,11810283,"RWA",["Stable","Ethereum","Arbitrum","Base","Monad","Solana"],94.0117,430,0,0.2748,1.5641,1.1306,1.3],["project-0","Project 0",88,7412572,48867055,"Lending",["Solana"],-9.8516,325,0,0.1324,0.9409,1.1597,1.05],["tempo-stablecoin-dex","Tempo Stablecoin Dex",89,7353115,17043713,"Dexs",["Tempo"],1.7778,226,0,0.3424,1.0107,1.1872,1.05],["apex-omni","Apex Omni",90,7176706,26834758,"Derivatives",["Arbitrum","Ethereum","Base","Binance","Mantle"],-1.262,870,0,0.2138,0.9924,1.0083,1.25],["anemoy-capital","Anemoy Capital",91,7070389,27927845,"RWA",["Ethereum","Base","Celo"],-72.7093,705,0,0.2748,0.76,1.0542,1.15],["gamma-research","Gamma Research",92,6760472,21709938,"Risk Curators",["Monad"],21.2903,72,0,0.2138,1.1277,1.23,1.05],["hylo-protocol","Hylo Protocol",93,6653071,29173196,"Dual-Token Stablecoin",["Solana"],-15.3091,473,0,0.2138,0.9081,1.1186,1.05],["flowdesk","Flowdesk",94,6457826,28044836,"Risk Curators",["Ethereum"],-27.6485,73,0,0.2138,0.8341,1.2297,1.05],["waterline","Waterline",95,6428390,22598710,"Risk Curators",["Ethereum"],5.0287,72,0,0.2138,1.0302,1.23,1.05],["bitlayer-ybtc-family","Bitlayer YBTC Family",96,6283132,27174703,"Anchor BTC",["Bitcoin","Ethereum"],-10.4927,723,0,0.2138,0.937,1.0492,1.1],["d2-finance","D2 Finance",97,6195316,22590871,"Onchain Capital Allocator",["Hyperliquid L1","Arbitrum","Base","Ethereum","Robinhood Chain","Berachain","Optimism"],-3.939,862,0,0.2138,0.9764,1.0106,1.3],["flux-finance","Flux Finance",98,6060977,43614505,"Lending",["Ethereum"],-0.0568,1368,0,0.1324,0.9997,1,1.05],["zoo-finance","Zoo Finance",99,6030401,24557589,"Yield",["Binance","Story","Sei","Arbitrum","Base","Berachain"],-13.1939,642,0,0.1914,0.9208,1.0717,1.3],["origami-finance","Origami Finance",100,5915832,28834258,"Leveraged Farming",["Ethereum","Plasma","Berachain"],-27.5934,915,0,0.2138,0.8344,1,1.15],["phoenix-perp","Phoenix Perp",101,5901521,22522562,"Derivatives",["Solana"],-2.6199,231,0,0.2138,0.9843,1.1858,1.05],["gmx-solana","GMX Solana",102,5768256,22620052,"Derivatives",["Solana"],-4.5855,295,0,0.2138,0.9725,1.1681,1.05],["risex","RISEx",103,5703017,21553525,"Derivatives",["RISE"],-2.5101,192,0,0.2138,0.9849,1.1967,1.05],["neutral-trade","Neutral Trade",104,5655302,21380669,"Onchain Capital Allocator",["Solana","Robinhood Chain","Ethereum","Monad"],-4.2692,691,0,0.2138,0.9744,1.0581,1.2],["avant-aveth","Avant avETH",105,5653664,23890230,"Onchain Capital Allocator",["Ethereum"],-12.9245,386,0,0.2138,0.9225,1.1428,1.05],["agua","Agua",106,5627380,20194381,"Onchain Capital Allocator",["Ethereum","Monad"],-4.984,103,0,0.2138,0.9701,1.2214,1.1],["nemo-trading","NEMO Trading",107,5542550,20088275,"Risk Curators",["Ethereum"],-0.7307,56,0,0.2138,0.9956,1.2344,1.05],["xion-finance","XION Finance",108,5387019,22019898,"Chain",["XION"],-3.5701,491,0,0.2138,0.9786,1.1136,1.05],["agni-finance","Agni Finance",109,5305121,15126696,"Dexs",["Mantle"],-4.0995,1212,0,0.3424,0.9754,1,1.05],["stellar-dex","Stellar DEX",110,5173581,13370320,"Dexs",["Stellar"],-4.1027,528,0,0.3424,0.9754,1.1033,1.05],["vfat.io","vfat.io",111,5141969,28071625,"Yield Aggregator",["Base","Ethereum","Hyperliquid L1","Robinhood Chain","Arbitrum","Monad","Binance","Optimism","Avalanche","Polygon","Arc","Unichain","Ink","Sonic","Hemi","Cronos","Elysium Kinetiq","Celo","Linea","Plasma","Katana","Berachain","World Chain","Mantle","Peaq","MegaETH","Pulse","Soneium","Fraxtal","Scroll","Mode","BOT Chain","Tempo","Telos","Etherlink","MetalL2","ZetaChain","Fantom","Lisk"],-11.1034,914,0,0.151,0.9334,1,1.3],["templar-lending","Templar Lending",112,5094451,27210513,"Lending",["Stellar","Ethereum","Bitcoin","Near","Zcash","Ripple","Solana","Flare","Doge","Cardano","Litecoin"],-5.153,459,0,0.1324,0.9691,1.1225,1.3],["adrastea-validator","Adrastea Validator",113,5054370,22106682,"Staking Pool",["Solana"],-16.7108,425,0,0.2138,0.8997,1.1319,1.05],["manifest-trade","Manifest Trade",114,4930739,9084105,"Dexs",["Solana"],73.6522,731,0,0.3424,1.4419,1.0469,1.05],["mystic-finance-lending","Mystic Finance Lending",115,4869359,30236632,"Lending",["Flare","Citrea","Plume Mainnet"],-4.6056,584,0,0.1324,0.9724,1.0878,1.15],["tessera-v","Tessera V",116,4804644,11128196,"Dexs",["Solana"],-3.7732,77,0,0.3424,0.9774,1.2286,1.05],["paimon","Paimon",117,4780098,14099539,"RWA",["Binance"],0.0075,270,0,0.2748,1,1.175,1.05],["chain-fusion","Chain Fusion",118,4464762,20121715,"Decentralized BTC",["Bitcoin","Ethereum"],-9.4223,1059,0,0.2138,0.9435,1,1.1],["perena-vaults","Perena Vaults",119,4462012,17232534,"Onchain Capital Allocator",["Solana"],-1.1868,318,0,0.2138,0.9929,1.1617,1.05],["ultrayield-vaults","UltraYield Vaults",120,4415663,18404824,"Onchain Capital Allocator",["Ethereum"],-10.6883,389,0,0.2138,0.9359,1.1419,1.05],["exponent-strategy-vaults","Exponent Strategy Vaults",121,4390985,16952539,"Onchain Capital Allocator",["Solana"],-7.5244,150,0,0.2138,0.9549,1.2083,1.05],["9summits","9Summits",122,4307716,16040161,"Risk Curators",["Ethereum","Avalanche","Base","Unichain"],-7.948,543,0,0.2138,0.9523,1.0992,1.2],["katana-pre-launch","Katana Pre-Launch",123,4305154,17633413,"Farm",["Ethereum"],-3.1255,510,0,0.2138,0.9812,1.1083,1.05],["sygnum-fiusd-liquidity-fund","Sygnum FIUSD Liquidity Fund",124,4233810,14194453,"RWA",["zkSync Era"],0.0759,780,0,0.2748,1.0005,1.0333,1.05],["estate-protocol","Estate Protocol",125,4173328,13945568,"RWA",["Arbitrum"],null,766,0,0.2748,1,1.0372,1.05],["3jane-lending","3Jane Lending",126,4115913,14030807,"Uncollateralized Lending",["Ethereum"],26.3009,437,0,0.2138,1.1578,1.1286,1.05],["t3tris-finance","T3tris Finance",127,4105992,13863510,"Onchain Capital Allocator",["Arbitrum","Robinhood Chain"],6.7145,142,0,0.2138,1.0403,1.2106,1.1],["hakutora","Hakutora",128,4060056,16194180,"Risk Curators",["Ethereum"],2.6714,543,0,0.2138,1.016,1.0992,1.05],["fstswap","FstSwap",129,4045966,11751516,"Dexs",["Binance"],-7.0751,1516,0,0.3424,0.9575,1,1.05],["lulo","Lulo",130,3850016,24457058,"Yield Aggregator",["Solana"],-4.7863,819,0,0.151,0.9713,1.0225,1.05],["rocksolid-network","RockSolid Network",131,3819744,18161180,"Yield",["Ethereum"],-14.49,374,0,0.1914,0.9131,1.1461,1.05],["syntetika","Syntetika",132,3781147,14612979,"Risk Curators",["Base"],-9.956,87,0,0.2138,0.9403,1.2258,1.05],["steer-protocol","Steer Protocol",133,3642138,13740727,"Liquidity Manager",["Binance","Katana","Base","Flare","Ethereum","Bittensor EVM","Polygon","Manta","Nibiru","Robinhood Chain","Avalanche","Metis","Mode","Arbitrum","Linea","Hyperliquid L1","Sonic","Zircuit","Sei","Optimism","Celo","Scroll","RSK","Berachain","X Layer","Mantle","Telos","Fantom","Filecoin","Unichain","ApeChain","Taiko","zkLink","Evmos","ThunderCore","Kava","Polygon zkEVM","Astar","Blast","Moonbeam","ZetaChain","Hemi","Saga","Ronin","Soneium"],-7.725,1264,0,0.2138,0.9537,1,1.3],["marginfi-lending","marginfi Lending",134,3575417,27713022,"Lending",["Solana"],-11.9875,1361,0,0.1324,0.9281,1,1.05],["icarus-cl","Icarus CL",135,3536922,8023861,"Dexs",["RISE"],-0.0588,85,0,0.3424,0.9996,1.2264,1.05],["rif-on-chain","RIF ON CHAIN",136,3525355,16676100,"Dual-Token Stablecoin",["RSK"],-9.7195,1037,0,0.2138,0.9417,1,1.05],["fira","Fira",137,3477395,19999009,"Lending",["Ethereum"],11.6361,291,0,0.1324,1.0698,1.1692,1.05],["goose","Goose",138,3438917,12798539,"CeDeFi",["Binance","Op_Bnb","Arbitrum","Ethereum"],0.0103,730,0,0.2138,1.0001,1.0472,1.2],["felix-cdp","Felix CDP",139,3413043,18895180,"CDP",["Hyperliquid L1"],-10.387,585,0,0.1687,0.9377,1.0875,1.05],["defindex","DeFindex",140,3408528,18508985,"Yield Aggregator",["Stellar"],-1.637,276,0,0.151,0.9902,1.1733,1.05],["byreal","Byreal",141,3397923,8878040,"Dexs",["Solana"],-6.9178,502,0,0.3424,0.9585,1.1106,1.05],["strata-markets","Strata Markets",142,3334204,14899908,"Yield",["Ethereum"],-3.9707,394,0,0.1914,0.9762,1.1406,1.05],["exponent-risk-tranching","Exponent Risk Tranching",143,3250579,13424399,"Yield",["Solana"],-1.5552,122,0,0.1914,0.9907,1.2161,1.05],["stellar-amm","Stellar AMM",144,3214711,7656553,"Dexs",["Stellar"],-4.4823,180,0,0.3424,0.9731,1.2,1.05],["native-credit-pool","Native Credit Pool",145,3145423,19086720,"Lending",["Morph","Ethereum","Binance","Base","Arbitrum","Robinhood Chain","X Layer"],-7.0851,905,0,0.1324,0.9575,1,1.3],["sharpbyte-capital","SharpByte Capital",146,3064618,10649873,"Risk Curators",["Monad","Ethereum","Fluent"],-8.0812,72,0,0.2138,0.9515,1.23,1.15],["snuggle","Snuggle",147,3032830,10681820,"Liquidity Manager",["Robinhood Chain","Base","Arbitrum"],-2.7551,273,0,0.2138,0.9835,1.1742,1.15],["fluxion-network","Fluxion Network",148,3016932,7128833,"Dexs",["Mantle"],2.0802,315,0,0.3424,1.0125,1.1625,1.05],["hyperbeat-earn","Hyperbeat Earn",149,2960964,17615173,"Yield Aggregator",["Hyperliquid L1"],-4.9692,565,0,0.151,0.9702,1.0931,1.05],["tau-labs","TAU Labs",150,2944948,10548591,"Risk Curators",["Ethereum","Base","Flow","Plasma"],-10.0236,332,0,0.2138,0.9399,1.1578,1.2],["growihf","GrowiHF",151,2930611,12818453,"Yield",["Hyperliquid L1","Hibachi"],0.9833,614,0,0.1914,1.0059,1.0794,1.1],["monolith-market","Monolith Market",152,2882781,7156099,"CDP",["Ethereum"],162.8578,191,0,0.1687,1.9,1.1969,1.05],["syncswap","SyncSwap",153,2835498,7266961,"Dexs",["zkSync Era","Linea","Scroll","Sophon"],-8.4085,1328,0,0.3424,0.9495,1,1.2],["predict-fun","Predict Fun",154,2726386,10662527,"Prediction Market",["Binance","Blast"],9.4025,795,0,0.2138,1.0564,1.0292,1.1],["temple","Temple",155,2681996,6296885,"Dexs",["Canton"],-5.3161,95,0,0.3424,0.9681,1.2236,1.05],["defa-by-invoicemate","Defa By InvoiceMate",156,2673942,7188149,"RWA",["Stellar","ZIGChain","Starknet"],-0.0025,262,0,0.2748,1,1.1772,1.15],["metalx-swap","MetalX Swap",157,2657976,7194753,"Dexs",["Proton"],4.5779,1685,0,0.3424,1.0275,1,1.05],["binaryx-platform","Binaryx Platform",158,2594924,8993770,"RWA",["Polygon"],0.0032,1017,0,0.2748,1,1,1.05],["qearn","Qearn",159,2533919,10991952,"Staking Pool",["Qubic"],-8.5249,604,0,0.2138,0.9489,1.0822,1.05],["katana-dex","Katana DEX",160,2523047,7469630,"Dexs",["Ronin"],-10.0969,1833,0,0.3424,0.9394,1,1.05],["syntropia","Syntropia",161,2455767,13588961,"Yield Aggregator",["Ethereum"],-0.0228,395,0,0.151,0.9999,1.1403,1.05],["vault-street","Vault Street",162,2446095,7001824,"RWA",["Ethereum"],-0.5323,127,0,0.2748,0.9968,1.2147,1.05],["strato-cdp","STRATO CDP",163,2387358,12637917,"CDP",["Strato"],-18.4478,183,0,0.1687,0.8893,1.1992,1.05],["mev-capital","MEV Capital",164,2364961,8320641,"Risk Curators",["Ethereum","Hyperliquid L1","Base","Sui","Avalanche","Arbitrum","Unichain","Sonic","Polygon","Plume","Berachain","Binance"],-11.6085,543,0,0.2138,0.9303,1.0992,1.3],["superearn","SuperEarn",165,2352283,9764948,"Yield",["Klaytn"],5.3326,319,0,0.1914,1.032,1.1614,1.05],["pangolins","Pangolins",166,2324342,8184353,"Risk Curators",["Base","Binance"],-3.0776,71,0,0.2138,0.9815,1.2303,1.1],["goonfi","GoonFi",167,2279617,5227088,"Dexs",["Solana"],-2.2019,75,0,0.3424,0.9868,1.2292,1.05],["valantis-sthype-restaking","Valantis stHYPE Restaking",168,2273669,8193911,"Restaking",["Hyperliquid L1"],-1.3102,15,0,0.2138,0.9921,1.2458,1.05],["bima-cdp","BIMA CDP",169,2242966,9657334,"CDP",["Bitcoin","Ethereum","Hemi","CORE","Sonic","Plume Mainnet","Binance","Goat"],-6.4116,535,0,0.1687,0.9615,1.1014,1.3],["reya-perps","Reya Perps",170,2229203,9800082,"Derivatives",["Reya Network"],-1.3282,823,0,0.2138,0.992,1.0214,1.05],["yieldfi","YieldFi",171,2195432,10760030,"Yield Aggregator",["Ethereum","Base","Arbitrum","Plume Mainnet","Sonic","Binance","Optimism","Plasma","Katana","TAC","Saga","Avalanche","Linea"],-3.4931,677,0,0.151,0.979,1.0619,1.3],["abstract","Abstract",172,2186031,9383801,"Chain",["Ethereum"],-16.0928,null,0,0.2138,0.9034,1.1486,1.05],["bucket-cdp","Bucket CDP",173,2129380,12689880,"CDP",["Sui"],-8.7832,1227,0,0.1687,0.9473,1,1.05],["subfrost","SUBFROST",174,2106826,7781298,"Decentralized BTC",["Bitcoin","Ethereum"],-9.3921,108,0,0.2138,0.9436,1.22,1.1],["antarctic","Antarctic",175,2100550,8365056,"Derivatives",["Arbitrum"],-4.5952,359,0,0.2138,0.9724,1.1503,1.05],["block-analitica","Block Analitica",176,2049580,7739360,"Risk Curators",["Base","Ethereum","Arbitrum","Sonic"],-10.154,543,0,0.2138,0.9391,1.0992,1.2],["kava-mint","Kava Mint",177,2031917,10497149,"CDP",["Kava"],-8.1034,null,0,0.1687,0.9514,1.1486,1.05],["bulk","BULK",178,2028648,7473241,"Derivatives",["Solana"],0.4638,159,0,0.2138,1.0028,1.2058,1.05],["hertzflow","HertzFlow",179,1914494,6937718,"Derivatives",["Binance"],0.0088,75,0,0.2138,1.0001,1.2292,1.05],["anthias-labs","Anthias Labs",180,1854931,7340723,"Risk Curators",["Base"],-9.861,193,0,0.2138,0.9408,1.1964,1.05],["turboflow-perps","TurboFlow Perps",181,1785710,6664850,"Derivatives",["Binance","Solana"],-0.9998,374,0,0.2138,0.994,1.1461,1.1],["loopscale-curation","Loopscale Curation",182,1732793,6374060,"Risk Curators",["Solana"],-3.5755,45,0,0.2138,0.9785,1.2375,1.05],["mezzanine","Mezzanine",183,1705024,5851280,"Yield",["Ethereum","Solana"],18.5975,18,0,0.1914,1.1116,1.245,1.1],["alphagrowth","alphagrowth",184,1665947,5798353,"Risk Curators",["Base","Unichain","Ethereum","Linea","Monad"],-9.0719,407,0,0.2138,0.9456,1.1369,1.25],["set-protocol","Set Protocol",185,1663533,10110428,"Indexes",["Ethereum"],-12.6978,null,0,0.1477,0.9238,1.1486,1.05],["stablehodl","StableHodl",186,1619226,6358544,"Yield",["Polygon","Ethereum","Binance","HeLa"],0.0056,509,0,0.1914,1,1.1086,1.2],["boros","Boros",187,1613850,6838100,"Interest Rate Derivatives",["Arbitrum"],-10.3792,464,0,0.2138,0.9377,1.1211,1.05],["damm-capital","DAMM Capital",188,1578512,5816640,"Risk Curators",["Ethereum","Arbitrum"],-10.5582,65,0,0.2138,0.9367,1.2319,1.1],["vena-finance","Vena Finance",189,1542263,9223143,"Lending",["Fluent"],0.3217,178,0,0.1324,1.0019,1.2006,1.05],["aftermath-aflp","Aftermath afLP",190,1520877,6451190,"Yield",["Sui"],-1.7294,233,0,0.1914,0.9896,1.1853,1.05],["bend","BEND",191,1389487,9018862,"Lending",["Berachain"],-4.9551,388,0,0.1324,0.9703,1.1422,1.05],["swan-dao","Swan DAO",192,1359376,6142072,"CDP",["Ethereum"],null,2,0,0.1687,1,1.2494,1.05],["monarq","Monarq",193,1261074,5132234,"Risk Curators",["Flare"],-18.5227,67,0,0.2138,0.8889,1.2314,1.05],["vesu","Vesu",194,1175418,8910633,"Lending",["Starknet"],-10.4678,855,0,0.1324,0.9372,1.0125,1.05],["flying-tulip-ftusd","Flying Tulip ftUSD",195,1169140,5694315,"Yield Aggregator",["Ethereum","Sonic","Binance"],-1.6033,201,0,0.151,0.9904,1.1942,1.15],["btcfi-cdp","BTCFi CDP",196,1145757,6039993,"CDP",["Bifrost Network","Bitcoin","Base","CORE"],-10.494,936,0,0.1687,0.937,1,1.2],["granite","Granite",197,924067,6183687,"Lending",["Stacks"],-4.2845,528,0,0.1324,0.9743,1.1033,1.05],["nucleus","Nucleus",198,817573,5007171,"Yield Aggregator",["Plume Mainnet","Ethereum","Arbitrum","Swellchain"],-24.2361,703,0,0.151,0.8546,1.0547,1.2]]};
+
+</script>
+<script>
+// app.js — the Token Launch Radar page.
+//
+// Reads window.RADAR (written by main.ts from the sealed snapshot), renders
+// the board, and answers the filters: search, category, watchlist-only and
+// sort. A row opens its detail view, which rebuilds the farm plan with
+// dashboard/steps.js — the same generator the board was written with, so the
+// page and the board never disagree.
+//
+// Views are addressable for screenshots and sharing:
+//   ?slug=<slug>           open one protocol's detail view
+//   ?category=<category>   filter to one category
+//   ?watchlist=1           watchlist only
+//   ?sort=tvl|change|age   sort the board
+
+(function () {
+  'use strict';
+
+  var DATA = window.RADAR || { meta: {}, rows: [] };
+  var META = DATA.meta || {};
+
+  // One data row, as main.ts wrote it.
+  function rowOf(a) {
+    return {
+      slug: a[0], name: a[1], rank: a[2], implied: a[3], tvl: a[4],
+      category: a[5], chains: a[6], change: a[7], age: a[8],
+      watchlist: a[9] === 1, multiple: a[10], momentum: a[11],
+      freshness: a[12], reach: a[13]
+    };
+  }
+  var ROWS = DATA.rows.map(rowOf);
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtUsd(n) {
+    if (n >= 1e9) return '$' + (n / 1e9).toFixed(2).replace(/\.00$/, '') + 'B';
+    if (n >= 1e6) return '$' + (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1e3) return '$' + (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return '$' + n;
+  }
+  function fmtFull(n) { return '$' + Number(n).toLocaleString('en-US'); }
+  function fmtChange(c) {
+    if (c === null || c === undefined) return '<span>n/a</span>';
+    var cls = c >= 0 ? 'up' : 'down';
+    return '<span class="' + cls + '">' + (c >= 0 ? '+' : '') + c.toFixed(1) + '%</span>';
+  }
+  function fmtAge(days) {
+    if (days === null || days === undefined) return 'n/a';
+    if (days >= 365) return (days / 365).toFixed(1).replace(/\.0$/, '') + 'y';
+    return days + 'd';
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var state = {
+    q: params.get('q') || '',
+    category: params.get('category') || '',
+    watchlist: params.get('watchlist') === '1',
+    sort: params.get('sort') || 'rank',
+    slug: params.get('slug') || ''
+  };
+
+  function visibleRows() {
+    var q = state.q.trim().toLowerCase();
+    var out = ROWS.filter(function (r) {
+      if (state.watchlist && !r.watchlist) return false;
+      if (state.category && r.category !== state.category) return false;
+      if (q && r.name.toLowerCase().indexOf(q) < 0 && r.slug.indexOf(q) < 0) return false;
+      return true;
+    });
+    var by = {
+      rank: function (a, b) { return a.rank - b.rank; },
+      tvl: function (a, b) { return b.tvl - a.tvl; },
+      change: function (a, b) { return (b.change || -1e9) - (a.change || -1e9); },
+      age: function (a, b) { return (b.age || -1) - (a.age || -1); }
+    }[state.sort] || function (a, b) { return a.rank - b.rank; };
+    return out.sort(by);
+  }
+
+  function renderMeta() {
+    document.getElementById('meta').innerHTML =
+      '<b>' + ROWS.length + '</b> ranked · <b>' + (META.watchlist_count || 0) + '</b> watchlist · ' +
+      (META.pre_token || 0) + ' pre-token of ' + (META.total_protocols || 0) + ' protocols · snapshot ' + esc(META.as_of || '');
+  }
+
+  function renderCategories() {
+    var select = document.getElementById('category');
+    var cats = [];
+    ROWS.forEach(function (r) { if (r.category && cats.indexOf(r.category) < 0) cats.push(r.category); });
+    cats.sort();
+    cats.forEach(function (c) {
+      var opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      select.appendChild(opt);
+    });
+    select.value = state.category;
+  }
+
+  function renderTable() {
+    var rows = visibleRows();
+    var body = document.getElementById('rows');
+    body.innerHTML = rows.map(function (r) {
+      return '<tr data-slug="' + esc(r.slug) + '"' + (r.slug === state.slug ? ' class="active"' : '') + '>' +
+        '<td class="num rank">' + r.rank + '</td>' +
+        '<td><span class="name">' + esc(r.name) + '</span><br><span class="slug">' + esc(r.slug) + '</span></td>' +
+        '<td>' + esc(r.category || '—') + '</td>' +
+        '<td class="num">' + fmtUsd(r.tvl) + '</td>' +
+        '<td class="num">' + fmtChange(r.change) + '</td>' +
+        '<td class="num">' + fmtAge(r.age) + '</td>' +
+        '<td class="num"><strong>' + fmtUsd(r.implied) + '</strong></td>' +
+        '<td>' + (r.watchlist ? '<span class="tag">Watchlist</span>' : '') + '</td>' +
+        '</tr>';
+    }).join('');
+    document.getElementById('count').textContent =
+      rows.length + ' of ' + ROWS.length + ' ranked protocols shown' +
+      (state.watchlist ? ' · watchlist only' : '') +
+      (state.category ? ' · ' + state.category : '') +
+      (state.q ? ' · matching “' + state.q + '”' : '');
+    body.querySelectorAll('tr').forEach(function (tr) {
+      tr.addEventListener('click', function () { openDetail(tr.getAttribute('data-slug')); });
+    });
+  }
+
+  function renderDetail() {
+    var panel = document.getElementById('detail');
+    var r = ROWS.find(function (x) { return x.slug === state.slug; });
+    if (!r) { panel.hidden = true; panel.innerHTML = ''; return; }
+    var steps = window.RadarSteps.buildSteps({
+      name: r.name, category: r.category, chains: r.chains, tvl_usd: r.tvl
+    });
+    panel.innerHTML =
+      '<h2>' + esc(r.name) + ' <span class="slug">' + esc(r.slug) + '</span></h2>' +
+      '<p>Rank ' + r.rank + ' of ' + ROWS.length +
+      (r.watchlist ? ' · <span class="tag">Watchlist</span>' : ' · early find below the watchlist floor') +
+      ' · records no token in the snapshot.</p>' +
+      '<div class="facts">' +
+      '<span>Implied value<b>' + fmtFull(r.implied) + '</b></span>' +
+      '<span>TVL<b>' + fmtFull(r.tvl) + '</b></span>' +
+      '<span>Category<b>' + esc(r.category || '—') + '</b></span>' +
+      '<span>Chains<b>' + esc(r.chains.join(', ')) + '</b></span>' +
+      '<span>7-day TVL<b>' + (r.change === null ? 'n/a' : (r.change >= 0 ? '+' : '') + r.change.toFixed(1) + '%') + '</b></span>' +
+      '<span>Running<b>' + fmtAge(r.age) + '</b></span>' +
+      '</div>' +
+      '<p>How the value is built: TVL ' + fmtUsd(r.tvl) + ' × category multiple ' + r.multiple +
+      ' × momentum ' + r.momentum + ' × freshness ' + r.freshness + ' × reach ' + r.reach +
+      ' = <strong>' + fmtFull(r.implied) + '</strong>.</p>' +
+      '<h3>How to farm it</h3>' +
+      '<ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    panel.hidden = false;
+  }
+
+  function openDetail(slug) {
+    state.slug = slug;
+    syncUrl();
+    renderTable();
+    renderDetail();
+    document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function syncUrl() {
+    var p = new URLSearchParams();
+    if (state.q) p.set('q', state.q);
+    if (state.category) p.set('category', state.category);
+    if (state.watchlist) p.set('watchlist', '1');
+    if (state.sort !== 'rank') p.set('sort', state.sort);
+    if (state.slug) p.set('slug', state.slug);
+    var next = window.location.pathname + (p.toString() ? '?' + p.toString() : '');
+    window.history.replaceState(null, '', next);
+  }
+
+  function bind() {
+    var q = document.getElementById('q');
+    var cat = document.getElementById('category');
+    var wl = document.getElementById('watchlist');
+    var sort = document.getElementById('sort');
+    q.value = state.q;
+    wl.checked = state.watchlist;
+    sort.value = state.sort;
+    q.addEventListener('input', function () { state.q = q.value; state.slug = ''; syncUrl(); renderTable(); renderDetail(); });
+    cat.addEventListener('change', function () { state.category = cat.value; state.slug = ''; syncUrl(); renderTable(); renderDetail(); });
+    wl.addEventListener('change', function () { state.watchlist = wl.checked; state.slug = ''; syncUrl(); renderTable(); renderDetail(); });
+    sort.addEventListener('change', function () { state.sort = sort.value; syncUrl(); renderTable(); });
+  }
+
+  renderMeta();
+  renderCategories();
+  bind();
+  renderTable();
+  renderDetail();
+})();
+
+</script>
+</body>
+</html>
