@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols, ranked by implied launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Launch Radar</h1>
+    <p class="sub">Which pre-token protocol is worth farming next — and what to do about it.</p>
+  </div>
+  <div class="meta" id="meta">Loading the snapshot…</div>
+</header>
+
+<section class="controls" aria-label="Filter and sort">
+  <label>Search <input id="q" type="search" placeholder="protocol name or slug" autocomplete="off"></label>
+  <label>Category <select id="category"><option value="">All categories</option></select></label>
+  <label class="check"><input id="watchlist" type="checkbox"> Watchlist only</label>
+  <label>Sort
+    <select id="sort">
+      <option value="rank">Implied value</option>
+      <option value="tvl">TVL</option>
+      <option value="change">7-day change</option>
+      <option value="age">Longest running</option>
+    </select>
+  </label>
+</section>
+
+<main>
+  <table id="board" aria-label="Ranked board">
+    <thead>
+      <tr>
+        <th class="num">#</th><th>Protocol</th><th>Category</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+        <th class="num">Implied value</th><th>List</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="count" id="count"></p>
+
+  <section id="detail" class="detail" hidden aria-label="Protocol detail"></section>
+
+  <section class="method" aria-label="How the radar scores">
+    <h2>How the radar scores</h2>
+    <p>Every protocol on this board records no token in the snapshot, and every
+    one passes the watchlist's own launchable test: wrapped, staked and bridged
+    products are left out — a wrapped product of a token that already trades is
+    not a launch — and so are versioned copies and exchange venues. That leaves
+    198 ranked rows from the 342 that record no token. The implied
+    value is the entry's own claim, worked out from the snapshot's own figures —
+    never from a hard-coded list of names:</p>
+    <ul>
+      <li><strong>Size:</strong> the protocol's TVL times the going multiple for its
+      category — the median market-cap-to-TVL ratio of the token-bearing protocols
+      in that category, read off this same snapshot.</li>
+      <li><strong>Momentum:</strong> its seven-day TVL change, clamped, so a hot
+      protocol is worth more than a cold one of the same size.</li>
+      <li><strong>Staying power:</strong> how long it has run with no token, and how
+      many chains it runs on — a protocol that held users for years without a
+      token has more launch value banked than a new one.</li>
+    </ul>
+    <p>“Records no token” means the snapshot's record carries no token for it —
+    not that it has none. The 416 protocols whose token already trades are not
+    on the board; they are the comparables the multiples come from. Implied
+    values are not a prediction that a token is issued, or when — and not
+    financial advice.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Token Launch Radar · built for the make.fun token-radar-01 bounty ·
+  Snapshot: DefiLlama protocols, 14 November 2026 · 758 protocols read, 342
+  record no token, 40 on the watchlist, 198 ranked.</p>
+</footer>
+
+<script src="steps.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
